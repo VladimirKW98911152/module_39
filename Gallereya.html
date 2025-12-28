@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Галерея изображений</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header__title {
+            font-size: 2.2rem;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .header__description {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls__api-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .controls__button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .controls__button--api {
+            background-color: #e8f4fc;
+            color: #2980b9;
+            border: 2px solid #3498db;
+        }
+
+        .controls__button--api:hover {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .controls__button--api.active {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .controls__button--load {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .controls__button--load:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+        }
+
+        .controls__button--clear {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .controls__button--clear:hover {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .controls__button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .gallery {
+            margin-bottom: 40px;
+        }
+
+        .gallery__container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .gallery__item {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background-color: white;
+        }
+
+        .gallery__item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .gallery__image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .gallery__caption {
+            padding: 15px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .loader {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .loader--visible {
+            display: flex;
+        }
+
+        .loader__spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loader__text {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+        }
+
+        .error-message {
+            display: none;
+            padding: 20px;
+            background-color: #ffeaea;
+            border-radius: 10px;
+            border-left: 5px solid #e74c3c;
+            margin-bottom: 30px;
+            color: #c0392b;
+        }
+
+        .error-message--visible {
+            display: block;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            color: #7f8c8d;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #ecf0f1;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .gallery__container {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 15px;
+            }
+            
+            .controls__button {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .gallery__container {
+                grid-template-columns: 1fr;
+            }
+            
+            .header__title {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header class="header">
+            <h1 class="header__title">Галерея изображений</h1>
+            <p class="header__description">
+                Выберите источник изображений и нажмите "Загрузить". Изображения будут загружены с выбранного API и отображены в галерее.
+                Для очистки галереи используйте кнопку "Очистить".
+            </p>
+        </header>
+
+        <section class="controls">
+            <div class="controls__api-selector">
+                <button class="controls__button controls__button--api active" data-api="dogs">
+                    <i class="fas fa-dog"></i> Собаки
+                </button>
+                <button class="controls__button controls__button--api" data-api="cats">
+                    <i class="fas fa-cat"></i> Кошки
+                </button>
+                <button class="controls__button controls__button--api" data-api="placeholder">
+                    <i class="fas fa-image"></i> Placeholder
+                </button>
+                <button class="controls__button controls__button--api" data-api="picsum">
+                    <i class="fas fa-random"></i> Picsum
+                </button>
+            </div>
+            
+            <div class="controls__actions">
+                <button class="controls__button controls__button--load" id="loadButton">
+                    <i class="fas fa-cloud-download-alt"></i> Загрузить
+                </button>
+                <button class="controls__button controls__button--clear" id="clearButton">
+                    <i class="fas fa-trash-alt"></i> Очистить
+                </button>
+            </div>
+        </section>
+
+        <div class="loader" id="loader">
+            <div class="loader__spinner"></div>
+            <p class="loader__text">Загрузка изображений...</p>
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            <p><strong>Ошибка!</strong> Не удалось загрузить изображения. Пожалуйста, попробуйте еще раз или выберите другой источник.</p>
+        </div>
+
+        <div class="status" id="status">
+            Выберите источник и нажмите "Загрузить", чтобы увидеть изображения
+        </div>
+
+        <main class="gallery">
+            <div class="gallery__container" id="galleryContainer">
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        const API_ENDPOINTS = {
+            dogs: 'https://dog.ceo/api/breeds/image/random/20',
+            cats: 'https://api.thecatapi.com/v1/images/search?limit=20',
+            placeholder: 'https://jsonplaceholder.typicode.com/photos?_start=0&_limit=20',
+            picsum: 'https://picsum.photos/v2/list?page=1&limit=20'
+        };
+
+        const galleryContainer = document.getElementById('galleryContainer');
+        const loadButton = document.getElementById('loadButton');
+        const clearButton = document.getElementById('clearButton');
+        const loader = document.getElementById('loader');
+        const errorMessage = document.getElementById('errorMessage');
+        const status = document.getElementById('status');
+        const apiButtons = document.querySelectorAll('.controls__button--api');
+
+        let selectedApi = 'dogs';
+
+        apiButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                apiButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                selectedApi = button.dataset.api;
+                updateStatus(`Выбран источник: ${button.textContent.trim()}. Нажмите "Загрузить" для получения изображений.`);
+            });
+        });
+
+        loadButton.addEventListener('click', async () => {
+            showLoader();
+            hideError();
+            
+            try {
+                const images = await fetchImages(selectedApi);
+                clearGallery();
+                displayImages(images);
+                updateStatus(`Загружено ${images.length} изображений из источника: ${getApiName(selectedApi)}`);
+            } catch (error) {
+                showError();
+                updateStatus(`Ошибка при загрузке изображений: ${error.message}`);
+            } finally {
+                hideLoader();
+            }
+        });
+
+        clearButton.addEventListener('click', () => {
+            clearGallery();
+            updateStatus('Галерея очищена. Выберите источник и нажмите "Загрузить".');
+        });
+
+        async function fetchImages(apiKey) {
+            const endpoint = API_ENDPOINTS[apiKey];
+            
+            if (!endpoint) {
+                throw new Error('Неизвестный API источник');
+            }
+
+            const response = await fetch(endpoint);
+            
+            if (!response.ok) {
+                throw new Error(`Ошибка HTTP: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            switch (apiKey) {
+                case 'dogs':
+                    return data.message.map(url => ({ url, title: 'Собака' }));
+                case 'cats':
+                    return data.map(item => ({ url: item.url, title: 'Кошка' }));
+                case 'placeholder':
+                    return data.map(item => ({ url: item.url, title: item.title }));
+                case 'picsum':
+                    return data.map(item => ({ url: item.download_url, title: item.author || 'Изображение' }));
+                default:
+                    throw new Error('Неизвестный формат данных');
+            }
+        }
+
+        function displayImages(images) {
+            if (images.length === 0) {
+                galleryContainer.innerHTML = '<p class="status">Изображения не найдены</p>';
+                return;
+            }
+
+            images.forEach(image => {
+                const galleryItem = document.createElement('div');
+                galleryItem.className = 'gallery__item';
+                
+                const img = document.createElement('img');
+                img.className = 'gallery__image';
+                img.src = image.url;
+                img.alt = image.title;
+                
+                const caption = document.createElement('div');
+                caption.className = 'gallery__caption';
+                caption.textContent = image.title.length > 50 ? image.title.substring(0, 50) + '...' : image.title;
+                
+                galleryItem.appendChild(img);
+                galleryItem.appendChild(caption);
+                galleryContainer.appendChild(galleryItem);
+            });
+        }
+
+        function clearGallery() {
+            galleryContainer.innerHTML = '';
+        }
+
+        function showLoader() {
+            loader.classList.add('loader--visible');
+            loadButton.disabled = true;
+            clearButton.disabled = true;
+        }
+
+        function hideLoader() {
+            loader.classList.remove('loader--visible');
+            loadButton.disabled = false;
+            clearButton.disabled = false;
+        }
+
+        function showError() {
+            errorMessage.classList.add('error-message--visible');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('error-message--visible');
+        }
+
+        function updateStatus(message) {
+            status.textContent = message;
+        }
+
+        function getApiName(apiKey) {
+            const names = {
+                dogs: 'Собаки',
+                cats: 'Кошки',
+                placeholder: 'Placeholder',
+                picsum: 'Picsum'
+            };
+            return names[apiKey] || 'Неизвестный источник';
+        }
+
+        updateStatus(`Выбран источник: Собаки. Нажмите "Загрузить" для получения изображений.`);
+    </script>
+</body>
+</html>
